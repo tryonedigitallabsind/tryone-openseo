@@ -4,7 +4,7 @@ import { Logo, ThemeToggle } from '../layout'
 import { buttonClass, Card } from '../ui'
 
 // Replace with the repository address once the project is published.
-export const GITHUB_URL = ''
+export const GITHUB_URL = 'https://github.com/tryonedigitallabsind/tryone-openseo'
 
 const FEATURES = [
   [Globe, 'Site crawler', 'Follows internal links and sitemaps, respects robots.txt, and records redirects and broken links.'],

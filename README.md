@@ -27,6 +27,8 @@ Screenshots show audits of the bundled test website, which contains deliberate m
 ## Run with Docker
 
 ```bash
+git clone https://github.com/tryonedigitallabsind/tryone-openseo.git
+cd tryone-openseo
 docker compose up --build
 ```
 
