@@ -1,0 +1,13 @@
+alembic==1.20.1
+beautifulsoup4==4.15.0
+fastapi==0.168.4
+httpcore==1.0.9
+httpx==0.29.0
+lxml==6.2.1
+Protego==0.7.0
+psycopg[binary]==3.3.11
+pydantic==2.14.4
+pydantic-settings==2.16.4
+reportlab==5.2.0
+SQLAlchemy==2.1.10
+uvicorn==0.58.0

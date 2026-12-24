@@ -1,0 +1,79 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: openseo_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: mypy app
+      - run: pytest -q
+      - name: Tests on PostgreSQL
+        run: pytest -q
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://postgres@127.0.0.1:5432/openseo_test
+      # CVE-2026-137940 (Pillow, via reportlab) had no fixed release when this was written.
+      # OpenSEO only gives Pillow its own bundled logo. Remove the ignore once a fix ships.
+      - run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --audit-level=high
+  e2e:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -r backend/requirements.txt
+      - run: cd frontend && npm ci && npm run build && npx playwright install --with-deps chromium
+      - name: Run browser tests
+        run: |
+          python testsite/server.py 8765 &
+          (cd backend && OPENSEO_ALLOW_PRIVATE_TARGETS=127.0.0.1:8765 OPENSEO_RATE_LIMIT_PER_MINUTE=200 uvicorn app.main:app --port 8000 &)
+          sleep 5
+          cd frontend && node e2e/run.mjs
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t tryone-openseo .

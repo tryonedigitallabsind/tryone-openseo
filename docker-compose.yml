@@ -1,0 +1,44 @@
+# docker compose up --build                      (SQLite)
+# docker compose --profile postgres up --build   (PostgreSQL; set both values in .env first)
+services:
+  app:
+    build: .
+    image: tryone-openseo:1.0.0
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      OPENSEO_DATABASE_URL: ${OPENSEO_DATABASE_URL:-sqlite:////data/openseo.db}
+      OPENSEO_API_TOKEN: ${OPENSEO_API_TOKEN:-}
+      OPENSEO_ALLOWED_HOSTS: ${OPENSEO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+    volumes:
+      - data:/data
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      db:
+        condition: service_healthy
+        required: false
+
+  db:
+    image: postgres:16-alpine
+    profiles: [postgres]
+    environment:
+      POSTGRES_USER: openseo
+      POSTGRES_DB: openseo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U openseo"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  data:
+  pgdata:
