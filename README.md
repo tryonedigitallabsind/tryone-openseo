@@ -42,7 +42,7 @@ docker compose --profile postgres up --build
 
 ## Run without Docker
 
-Needs Python 3.11+ (tested on 3.13) and Node.js 22.
+Needs Python 3.11+ (tested on 3.15) and Node.js 22.
 
 ```bash
 cd frontend && npm ci && npm run build && cd ..
